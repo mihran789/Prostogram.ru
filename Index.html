@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Psrostogram Mod</title>
+    <script src="https://cdn.jsdelivr.net/npm/telegram/browser/telegram.js"></script>
+    
+    <style>
+        :root {
+            --tg-blue: #0088cc;
+            --tg-bg: #f0f2f5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--tg-bg);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Шапка приложения */
+        .header {
+            background: var(--tg-blue);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        /* Экран логина */
+        #auth-screen {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            justify-content: center;
+            flex: 1;
+        }
+
+        /* Экран чата (скрыт по умолчанию) */
+        #main-screen {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .input-group {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--tg-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #log {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        /* Список чатов */
+        #chats {
+            flex: 1;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .chat-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">Psrostogram Mod</div>
+
+    <div id="auth-screen">
+        <div class="input-group">
+            <h2 style="text-align:center; margin-top:0;">Вход в Аккаунт</h2>
+            <input type="text" id="phone" placeholder="Номер телефона (+7...)">
+            <button onclick="connectToTelegram()">Запустить Мод</button>
+            <div id="log">Введите номер для подключения через API</div>
+        </div>
+    </div>
+
+    <div id="main-screen">
+        <div id="chats">
+            <div class="chat-item">Загрузка ваших чатов...</div>
+        </div>
+        <div style="padding: 10px; background: #fff; border-top: 1px solid #ddd;">
+            <button onclick="sendGhostMessage()" style="background: #333;">Тест: Сообщение "Невидимка"</button>
+        </div>
+    </div>
+
+    <script>
+        const { TelegramClient } = window.telegram;
+        const { StringSession } = window.telegram.sessions;
+
+        // ТВОИ КЛЮЧИ API
+        const apiId = 36000740;
+        const apiHash = "257c5870e55e0307e49c1d50e9113a37";
+        const stringSession = new StringSession(""); 
+
+        let client;
+
+        async function connectToTelegram() {
+            const phoneNumber = document.getElementById('phone').value;
+            const logDiv = document.getElementById('log');
+
+            if (!phoneNumber) return alert("Введите номер!");
+
+            try {
+                logDiv.innerText = "Установка связи с сервером...";
+                
+                client = new TelegramClient(stringSession, apiId, apiHash, {
+                    connectionRetries: 5,
+                });
+
+                await client.start({
+                    phoneNumber: async () => phoneNumber,
+                    password: async () => prompt("Введите пароль 2FA (если есть):"),
+                    phoneCode: async () => prompt("Введите код из Telegram:"),
+                    onError: (err) => alert("Ошибка: " + err.message),
+                });
+
+                // Переключаем интерфейс
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('main-screen').style.display = 'flex';
+                
+                loadChats();
+
+            } catch (err) {
+                logDiv.innerText = "Ошибка: " + err.message;
+            }
+        }
+
+        async function loadChats() {
+            const chatDiv = document.getElementById('chats');
+            const dialogs = await client.getDialogs({ limit: 10 });
+            
+            chatDiv.innerHTML = "";
+            dialogs.forEach(d => {
+                const item = document.createElement('div');
+                item.className = 'chat-item';
+                item.innerHTML = `<b>${d.title}</b><br><small>ID: ${d.id}</small>`;
+                chatDiv.appendChild(item);
+            });
+        }
+
+        async function sendGhostMessage() {
+            // Пример функции мода: отправка сообщения в "Избранное"
+            await client.sendMessage("me", { message: "Psrostogram: Работаю в режиме мода!" });
+            alert("Сообщение отправлено!");
+        }
+    </script>
+</body>
+</html>
